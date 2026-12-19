@@ -2,7 +2,7 @@
 
 | | |
 |:-:|:-:|
-| [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/dotslashgabut/Colab-notbook-Cohere-Transcribe-2/blob/main/Cohere_Transcribe_2_Colab.ipynb) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/dotslashgabut/Colab-notbook-Cohere-Transcribe-2/blob/main/Cohere_Transcribe_2_Colab_v10.ipynb.ipynb) |
+| [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/dotslashgabut/Colab-notbook-Cohere-Transcribe-2/blob/main/Cohere_Transcribe_2_Colab.ipynb) | [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/dotslashgabut/Colab-notbook-Cohere-Transcribe-2/blob/main/Cohere_Transcribe_2_Colab_v10.ipynb) |
 | ![Cohere Transcribe 2 Colab Web UI](pic.png) | ![Cohere Transcribe 2 Colab Web UI](pic_v10.png) |
 
 ## Included Files
