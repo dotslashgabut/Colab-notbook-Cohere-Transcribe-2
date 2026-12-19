@@ -1,0 +1,1638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cohere Transcribe 2 — Local API Client (v9)</title>
+  <style>
+    :root {
+      --bg: #0f0f0f;
+      --surface: #171717;
+      --surface-2: #1f1f1f;
+      --surface-3: #282828;
+      --border: #2e2e2e;
+      --border-strong: #404040;
+      --text: #ededed;
+      --text-muted: #9a9a9a;
+      --text-dim: #6e6e6e;
+      --accent: #e5e5e5;
+      --accent-text: #111111;
+      --ok: #8fbf8f;
+      --warn: #d4b46a;
+      --err: #d17a7a;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 48px;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 20px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+    .brand span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-family: var(--mono);
+      color: var(--text-muted);
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-dim);
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--ok); }
+    .dot.warn { background: var(--warn); }
+    .dot.err { background: var(--err); }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+
+    .panel-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0 0 12px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 800px) {
+      .grid-3, .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 560px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
+
+    label.field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--text-muted);
+      flex: 1;
+      min-width: 140px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="number"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: inherit;
+      outline: none;
+    }
+    input[type="text"]:focus,
+    input[type="password"]:focus,
+    input[type="number"]:focus,
+    select:focus,
+    textarea:focus {
+      border-color: var(--border-strong);
+    }
+    input.mono, textarea.mono {
+      font-family: var(--mono);
+      font-size: 12px;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 86px;
+    }
+
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+      margin-top: 8px;
+    }
+    label.check {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 13px;
+      color: var(--text);
+      cursor: pointer;
+    }
+    input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.12s ease, border-color 0.12s ease;
+    }
+    button:hover:not(:disabled) {
+      background: var(--surface-3);
+      border-color: #555555;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    button.primary {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    button.primary:hover:not(:disabled) {
+      background: #cfcfcf;
+      border-color: #cfcfcf;
+    }
+    button.small {
+      padding: 5px 10px;
+      font-size: 12px;
+    }
+    button.active {
+      background: var(--surface-3);
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .notice {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      font-size: 12px;
+      color: var(--text-muted);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .notice.ok { border-color: #364d36; color: var(--ok); }
+    .notice.warn { border-color: #524628; color: var(--warn); }
+    .notice.err { border-color: #543131; color: var(--err); }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .tab-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text-muted);
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+    .tab-btn.active {
+      background: var(--surface-2);
+      border-color: var(--border-strong);
+      color: var(--text);
+    }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+
+    .dropzone {
+      border: 1px dashed var(--border-strong);
+      border-radius: 8px;
+      padding: 18px;
+      text-align: center;
+      background: var(--bg);
+      cursor: pointer;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--accent);
+      background: #141414;
+    }
+    .dropzone input { display: none; }
+    .dropzone .meta {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    audio {
+      width: 100%;
+      margin-top: 12px;
+      height: 36px;
+      filter: grayscale(1) contrast(1.05);
+    }
+
+    details {
+      margin-top: 12px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 12px;
+      background: var(--bg);
+    }
+    summary {
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    details[open] summary { margin-bottom: 10px; }
+
+    .transcript-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      min-height: 70px;
+      font-size: 14px;
+      white-space: pre-wrap;
+    }
+
+    .words-wrap {
+      display: block;
+      margin-top: 10px;
+      max-height: 260px;
+      overflow-y: auto;
+      padding: 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+    }
+    .word-chip {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-start;
+      padding: 4px 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .word-chip:hover {
+      border-color: var(--border-strong);
+      background: var(--surface-2);
+    }
+    .word-chip.current {
+      border-color: var(--accent);
+      background: var(--surface-3);
+    }
+    .word-chip .ts {
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+    .words-wrap.hide-ts .word-chip .ts { display: none; }
+    .word-line {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .section-gap { height: 12px; }
+    .line-ts {
+      display: none;
+      min-width: 54px;
+      padding: 5px 4px 0 0;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--text-dim);
+      cursor: pointer;
+      user-select: none;
+    }
+    .line-ts:hover { color: var(--text); }
+    .words-wrap.show-line-ts .line-ts { display: block; }
+
+    pre.code {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      max-height: 320px;
+      margin: 10px 0 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .muted { color: var(--text-muted); font-size: 12px; }
+  
+    .wbw-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-top: 10px;
+    }
+    .wbw-time {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-left: auto;
+    }
+    .wbw-active-readout {
+      margin-top: 8px;
+      padding: 8px 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 13px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .wbw-active-readout strong {
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+    }
+    .word-chip.past {
+      color: var(--text-dim);
+      border-color: var(--border);
+    }
+    .word-chip.current {
+      background: var(--accent);
+      color: var(--accent-text);
+      border-color: var(--accent);
+    }
+    .word-chip.current .ts {
+      color: #3a3a3a;
+    }
+    .lrc-opts {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .lrc-opts input[type="range"] {
+      width: 110px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      accent-color: var(--accent);
+    }
+    .lrc-opts select,
+    .lrc-opts input[type="number"] {
+      width: auto;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <h1>Cohere Transcribe 2 — API Client</h1>
+        <span>Colab v10 · Node Proxy (`3000–3XXX`) &amp; Direct CORS Tester</span>
+      </div>
+      <div class="status-pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Not checked</span>
+      </div>
+    </header>
+
+    <!-- CONNECTION & MODEL -->
+    <section class="panel">
+      <h2 class="panel-title">Connection &amp; Model</h2>
+      <div class="row" style="margin-bottom:10px;">
+        <label class="field" style="max-width:240px;">
+          Connection Mode
+          <select id="connMode">
+            <option value="proxy">Local Node / Vite Proxy (/api)</option>
+            <option value="direct">Direct Browser Call (CORS)</option>
+          </select>
+        </label>
+        <label class="field">
+          <span id="urlLabel">Upstream Colab URL (applied via local Node /proxy-target)</span>
+          <input type="text" id="apiUrl" class="mono" placeholder="https://your-tunnel.trycloudflare.com" />
+        </label>
+        <label class="field" style="max-width:220px;" id="apiKeyWrap">
+          API Key (optional)
+          <input type="password" id="apiKey" class="mono" placeholder="Sent as X-API-Key" />
+        </label>
+      </div>
+
+      <div class="row" style="justify-content:space-between; align-items:center;">
+        <div class="btn-group">
+          <button type="button" id="applyTargetBtn" class="small">Apply Proxy Target</button>
+          <button type="button" id="healthBtn" class="small primary">Check Health</button>
+          <button type="button" id="switchNanoBtn" class="small">Switch: Nano (450M)</button>
+          <button type="button" id="switch2bBtn" class="small">Switch: 2B</button>
+        </div>
+        <span class="muted" id="originInfo"></span>
+      </div>
+      <div id="connNotice" class="notice" style="display:none;"></div>
+    </section>
+
+    <!-- AUDIO INPUT -->
+    <section class="panel">
+      <h2 class="panel-title">Audio Input</h2>
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="audioFile" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg,.webm,.aac" />
+        <div>Click or drop an audio file here</div>
+        <div class="meta" id="fileMeta">Supports WAV, MP3, M4A, FLAC, OGG, WebM</div>
+      </div>
+      <audio id="audioPlayer" controls style="display:none;"></audio>
+    </section>
+
+    <!-- ACTION TABS -->
+    <section class="panel">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="transcribe">Transcribe</button>
+        <button type="button" class="tab-btn" data-tab="align">Forced Alignment</button>
+        <button type="button" class="tab-btn" data-tab="curl">cURL / Debug</button>
+      </div>
+
+      <!-- Transcribe Tab -->
+      <div class="tab-pane active" id="tab-transcribe">
+        <div class="grid-4">
+          <label class="field">
+            Endpoint
+            <select id="trEndpoint">
+              <option value="/transcribe">/transcribe (native)</option>
+              <option value="/v2/audio/transcriptions">/v2/audio/transcriptions</option>
+            </select>
+          </label>
+          <label class="field">
+            Model
+            <select id="trModel">
+              <option value="nano">nano (450M)</option>
+              <option value="2b">2b (2B)</option>
+            </select>
+          </label>
+          <label class="field">
+            Language
+            <select id="trLang">
+              <option value="auto">auto (detect)</option>
+              <option value="en">en — English</option>
+              <option value="fr">fr — French</option>
+              <option value="de">de — German</option>
+              <option value="it">it — Italian</option>
+              <option value="es">es — Spanish</option>
+              <option value="pt">pt — Portuguese</option>
+              <option value="el">el — Greek</option>
+              <option value="nl">nl — Dutch</option>
+              <option value="pl">pl — Polish</option>
+              <option value="zh">zh — Chinese</option>
+              <option value="ja">ja — Japanese</option>
+              <option value="ko">ko — Korean</option>
+              <option value="vi">vi — Vietnamese</option>
+              <option value="ar">ar — Arabic</option>
+            </select>
+          </label>
+          <label class="field">
+            Transcript Mode
+            <select id="trMode">
+              <option value="verbatim">verbatim</option>
+              <option value="clean">clean</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="grid-3" style="margin-top:12px;">
+          <label class="field">
+            Timestamp Resolution
+            <select id="trRes">
+              <option value="80ms">80ms (faster / default)</option>
+              <option value="10ms">10ms (finer precision)</option>
+            </select>
+          </label>
+          <label class="field">
+            v2 response_format
+            <select id="trFormat">
+              <option value="verbose_json">verbose_json</option>
+              <option value="json">json</option>
+              <option value="text">text</option>
+              <option value="srt">srt</option>
+              <option value="ttml">ttml</option>
+              <option value="lrc">lrc (word-level)</option>
+              <option value="lrc_line">lrc_line (standard)</option>
+            </select>
+          </label>
+          <label class="field">
+            Chunk Duration (sec)
+            <input type="number" id="trChunk" value="30" min="10" max="120" step="5" />
+          </label>
+        </div>
+
+        <div class="check-row">
+          <label class="check"><input type="checkbox" id="trWordTs" checked /> Word timestamps</label>
+          <label class="check"><input type="checkbox" id="trPunct" checked /> Punctuation</label>
+        </div>
+
+        <details>
+          <summary>Advanced Decoding Parameters</summary>
+          <div class="grid-4">
+            <label class="field">max_new_tokens <input type="number" id="trMaxTokens" value="512" min="16" max="2048" /></label>
+            <label class="field">num_beams <input type="number" id="trBeams" value="1" min="1" max="8" /></label>
+            <label class="field">temperature <input type="number" id="trTemp" value="0" min="0" max="2" step="0.1" /></label>
+            <label class="field">repetition_penalty <input type="number" id="trRepPen" value="1.0" min="0.8" max="2.0" step="0.05" /></label>
+          </div>
+        </details>
+
+        <div class="row" style="margin-top:14px;">
+          <button type="button" id="runTranscribeBtn" class="primary">Run Transcription</button>
+          <span class="muted" id="trTiming"></span>
+        </div>
+      </div>
+
+      <!-- Forced Alignment Tab -->
+      <div class="tab-pane" id="tab-align">
+        <div class="grid-3">
+          <label class="field">
+            Model
+            <select id="alModel">
+              <option value="nano">nano (450M)</option>
+              <option value="2b">2b (2B)</option>
+            </select>
+          </label>
+          <label class="field">
+            Language
+            <select id="alLang">
+              <option value="auto">auto (detect)</option>
+              <option value="en">en — English</option>
+              <option value="fr">fr — French</option>
+              <option value="de">de — German</option>
+              <option value="it">it — Italian</option>
+              <option value="es">es — Spanish</option>
+              <option value="pt">pt — Portuguese</option>
+              <option value="el">el — Greek</option>
+              <option value="nl">nl — Dutch</option>
+              <option value="pl">pl — Polish</option>
+              <option value="zh">zh — Chinese</option>
+              <option value="ja">ja — Japanese</option>
+              <option value="ko">ko — Korean</option>
+              <option value="vi">vi — Vietnamese</option>
+              <option value="ar">ar — Arabic</option>
+            </select>
+          </label>
+          <label class="field">
+            Resolution
+            <select id="alRes">
+              <option value="10ms">10ms (high precision)</option>
+              <option value="80ms">80ms</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field" style="margin-top:12px;">
+          Reference Transcript <span id="alStats" class="muted" style="float:right;font-size:11px;">0 lines · 0 words</span>
+          <textarea id="alText" placeholder="Paste the exact lyrics or spoken transcript to align word-by-word..."></textarea>
+        </label>
+
+        <div class="row" style="margin-top:14px;">
+          <button type="button" id="runAlignBtn" class="primary">Run Forced Alignment</button>
+          <span class="muted" id="alTiming"></span>
+        </div>
+      </div>
+
+      <!-- cURL Tab -->
+      <div class="tab-pane" id="tab-curl">
+        <div class="muted">Generated request preview matching your current mode, endpoint, and options:</div>
+        <pre class="code" id="curlPreview"></pre>
+        <div class="row" style="margin-top:10px;">
+          <button type="button" id="copyCurlBtn" class="small">Copy cURL</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- OUTPUT & EXPORTS -->
+    <section class="panel">
+      <div class="toolbar">
+        <h2 class="panel-title" style="margin:0;">Result &amp; Exports</h2>
+        <div class="btn-group">
+          <button type="button" class="small" id="dlTxtBtn" disabled>.TXT</button>
+          <button type="button" class="small" id="dlJsonBtn" disabled>.JSON</button>
+          <button type="button" class="small" id="dlSrtBtn" disabled>.SRT</button>
+          <button type="button" class="small" id="dlLrcBtn" disabled>.LRC</button>
+          <button type="button" class="small" id="dlTtmlBtn" disabled>.TTML</button>
+          <button type="button" class="small" id="copyJsonBtn" disabled>Copy JSON</button>
+        </div>
+      </div>
+
+      <div class="transcript-box" id="transcriptOut">Run a transcription or alignment job to inspect output here.</div>
+
+            <div id="wbwControls" style="margin-top:12px;">
+        <div class="wbw-bar">
+          <button type="button" id="wbwPlayBtn" class="small primary">Play Words</button>
+          <button type="button" id="wbwPrevBtn" class="small" title="Previous word">Prev Word</button>
+          <button type="button" id="wbwNextBtn" class="small" title="Next word">Next Word</button>
+          <button type="button" id="wbwStopBtn" class="small">Stop</button>
+          <select id="wbwSpeed" aria-label="Playback speed" style="width:auto;padding:5px 8px;font-size:12px;">
+            <option value="0.5">0.5×</option>
+            <option value="0.75">0.75×</option>
+            <option value="1" selected>1.0×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2.0×</option>
+          </select>
+          <label class="check" style="font-size:12px;color:var(--text-muted);">
+            <input type="checkbox" id="wbwLoopWord" /> Loop word
+          </label>
+          <label class="check" style="font-size:12px;color:var(--text-muted);">
+            <input type="checkbox" id="wbwAutoScroll" checked /> Auto-scroll
+          </label>
+          <span class="wbw-time" id="wbwTime">00:00.00 / 00:00.00</span>
+        </div>
+        <div class="wbw-active-readout">
+          <span>Active word: <strong id="wbwNowWord">—</strong></span>
+          <span class="muted" id="wbwMeta">No word timestamps loaded</span>
+        </div>
+        <div class="notice warn" id="wbwDiag" style="display:none;"></div>
+        <div class="lrc-opts" id="lineOpts">
+          <label class="muted">Line pause
+            <input type="range" id="lrcGapSec" value="0.85" min="0.2" max="2" step="0.05" />
+            <span id="lrcGapVal" style="font-family:var(--mono);">0.85s</span>
+          </label>
+          <label class="muted">Max words/line
+            <input type="number" id="lrcMaxWords" value="8" min="1" max="24" style="width:62px;" />
+          </label>
+          <label class="check" style="font-size:12px;color:var(--text-muted);" title="New line after a word ending in . ! ? (needs Punctuation enabled)">
+            <input type="checkbox" id="brkDot" checked /> Break at . ! ?
+          </label>
+          <label class="check" style="font-size:12px;color:var(--text-muted);" title="New line after a word ending in , ; : (needs Punctuation enabled)">
+            <input type="checkbox" id="brkComma" /> Break at , ; :
+          </label>
+          <label class="check" style="font-size:12px;color:var(--text-muted);">
+            <input type="checkbox" id="showWordTs" checked /> Word timestamps
+          </label>
+          <label class="check" style="font-size:12px;color:var(--text-muted);">
+            <input type="checkbox" id="showLineTs" /> Line timestamps
+          </label>
+          <span class="muted" id="lineStats"></span>
+          <span class="muted" id="lineHint"></span>
+        </div>
+        <div class="lrc-opts">
+          <select id="lrcVariant" aria-label="LRC format">
+            <option value="enhanced" selected>Enhanced LRC (word &lt;mm:ss.xx&gt;)</option>
+            <option value="line">Standard LRC (line [mm:ss.xx])</option>
+          </select>
+          <button type="button" id="btnPreviewLrc" class="small">Preview LRC</button>
+          <button type="button" id="btnCopyLrc" class="small">Copy LRC</button>
+          <button type="button" id="btnDownloadLrc" class="small primary">Export .lrc</button>
+        </div>
+        <pre class="code" id="lrcPreview" style="display:none;"></pre>
+      </div>
+
+      <div id="wordsSection" style="display:none; margin-top:12px;">
+        <div class="muted">Word Timestamps (click any word to jump audio playback):</div>
+        <div class="words-wrap" id="wordsWrap"></div>
+      </div>
+
+      <details id="rawJsonWrap" style="display:none;">
+        <summary>Raw Response JSON</summary>
+        <pre class="code" id="rawJson"></pre>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+
+    let selectedFile = null;
+    let objectUrl = null;
+    let lastResult = null;
+    let currentWords = [];
+    let wbwChips = [];
+    // Sentence-end (. ! ? …) and clause (, ; :) punctuation, allowing a closing quote/bracket after it
+    const DOT_RE = /[.!?…。！？]["'”’)\]]*$/;
+    const COMMA_RE = /[,;:，、；：]["'”’)\]]*$/;
+    const LINE_KEY = 'cohere_colab_line_opts';
+    let isColabHosted = /\.trycloudflare\.com$|\.colab\.dev$|\.ngrok/.test(location.hostname) || location.pathname === '/sample';
+
+    function initOriginInfo() {
+      const originStr = location.protocol === 'file:' ? 'file:// (Origin: null)' : location.origin;
+      $('originInfo').textContent = `Page origin: ${originStr}`;
+
+      if (location.protocol === 'file:') {
+        $('connMode').value = 'direct';
+        showNotice('Opened directly via file:// (Origin: null). Strict APIs reject null origins — serve via Node (http://127.0.0.1:3000) for proxy mode.', 'warn');
+      } else if (isColabHosted) {
+        $('connMode').value = 'direct';
+        $('apiUrl').value = location.origin;
+      }
+
+      syncModeUI();
+      if ($('connMode').value === 'proxy') {
+        loadProxyStatus();
+      }
+      updateCurl();
+    }
+
+    function syncModeUI() {
+      const mode = $('connMode').value;
+      if (mode === 'proxy') {
+        $('urlLabel').textContent = 'Upstream Colab URL (forwarded by local Node server /proxy-target)';
+        $('applyTargetBtn').style.display = 'inline-block';
+        $('apiKeyWrap').style.display = 'none';
+      } else {
+        $('urlLabel').textContent = 'Direct Colab Tunnel URL (https://*.trycloudflare.com)';
+        $('applyTargetBtn').style.display = 'none';
+        $('apiKeyWrap').style.display = 'flex';
+      }
+      updateCurl();
+    }
+
+    function getBasePath() {
+      if ($('connMode').value === 'proxy') return '/api';
+      return $('apiUrl').value.trim().replace(/\/+$/, '');
+    }
+
+    function buildHeaders(extra = {}) {
+      const h = { ...extra };
+      if ($('connMode').value === 'direct') {
+        const key = $('apiKey').value.trim();
+        if (key) h['X-API-Key'] = key;
+      }
+      return h;
+    }
+
+    function setStatus(state, text) {
+      $('statusDot').className = 'dot ' + state;
+      $('statusText').textContent = text;
+    }
+
+    function showNotice(msg, level = '') {
+      const el = $('connNotice');
+      if (!msg) {
+        el.style.display = 'none';
+        return;
+      }
+      el.textContent = msg;
+      el.className = 'notice ' + level;
+      el.style.display = 'block';
+    }
+
+    async function loadProxyStatus() {
+      try {
+        const r = await fetch('/proxy-status', { cache: 'no-store' });
+        if (!r.ok) return;
+        const data = await r.json();
+        if (data.upstream && !$('apiUrl').value.trim()) {
+          $('apiUrl').value = data.upstream;
+        }
+        if (data.hasApiKey) {
+          showNotice(`Node proxy active on ${location.origin} -> ${data.upstream || '(unset)'} (server-side API key configured)`, 'ok');
+        } else if (data.upstream) {
+          showNotice(`Node proxy active on ${location.origin} -> ${data.upstream}`, '');
+        }
+        updateCurl();
+      } catch (_) {
+        // Vite proxy or static server without /proxy-status
+      }
+    }
+
+    async function applyProxyTarget() {
+      const url = $('apiUrl').value.trim().replace(/\/+$/, '');
+      if (!url) {
+        showNotice('Enter a Colab tunnel URL (e.g. https://xxxx.trycloudflare.com).', 'warn');
+        return;
+      }
+      try {
+        const r = await fetch('/proxy-target', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ upstream: url }),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+        showNotice(`Updated Node proxy target to: ${data.upstream}`, 'ok');
+        if (url.includes('.colab.dev')) {
+          showNotice(`Target updated to ${data.upstream}. Warning: *.colab.dev URLs usually require Google login cookies and return 302/401 — prefer the cloudflared *.trycloudflare.com URL printed by Colab.`, 'warn');
+        }
+        updateCurl();
+      } catch (e) {
+        showNotice(`Could not update /proxy-target (${e.message}). If using Vite, edit COLAB_API_URL in .env and restart Vite.`, 'err');
+      }
+    }
+
+    async function checkHealth() {
+      const base = getBasePath();
+      if ($('connMode').value === 'direct' && !base) {
+        showNotice('Enter the Colab tunnel URL first.', 'warn');
+        return;
+      }
+      setStatus('warn', 'Checking...');
+      const t0 = performance.now();
+      try {
+        const r = await fetch(`${base}/health`, {
+          headers: buildHeaders(),
+          cache: 'no-store',
+        });
+        const ms = Math.round(performance.now() - t0);
+        const text = await r.text();
+        let data;
+        try { data = JSON.parse(text); } catch { data = { raw: text }; }
+
+        if (!r.ok) {
+          setStatus('err', `HTTP ${r.status}`);
+          const detail = data.error || data.detail || text.slice(0, 260);
+          showNotice(`Health check failed (HTTP ${r.status}, ${ms}ms): ${detail}`, 'err');
+          return;
+        }
+        const model = data.active_model || data.model || 'unknown';
+        const device = data.device || '';
+        const authTag = data.auth_required ? ' · auth' : '';
+        setStatus('ok', `${model}${device ? ' · ' + device : ''} (${ms}ms)${authTag}`);
+        showNotice(`Connected cleanly (${ms}ms). Model: ${model} | VRAM: ${data.vram_used_gb ?? 'n/a'} GB | CORS mode: ${data.cors_mode ?? 'enabled'}`, 'ok');
+        if (data.active_model_key === 'nano' || data.active_model_key === '2b') {
+          $('trModel').value = data.active_model_key;
+          $('alModel').value = data.active_model_key;
+        }
+      } catch (e) {
+        setStatus('err', 'Unreachable');
+        showNotice(`Network / CORS error: ${e.message}. If calling directly from browser, switch to Local Node Proxy mode or verify CORSMiddleware + tunnel URL.`, 'err');
+      }
+    }
+
+    async function switchModel(modelKey) {
+      const base = getBasePath();
+      setStatus('warn', `Switching to ${modelKey}...`);
+      try {
+        const r = await fetch(`${base}/switch_model`, {
+          method: 'POST',
+          headers: buildHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ model: modelKey }),
+        });
+        const data = await r.json();
+        if (!r.ok) throw new Error(data.detail || data.error || `HTTP ${r.status}`);
+        $('trModel').value = modelKey;
+        $('alModel').value = modelKey;
+        setStatus('ok', `${data.active_model || modelKey}`);
+        showNotice(`Switched active model to ${data.active_model || modelKey}.`, 'ok');
+      } catch (e) {
+        setStatus('err', 'Switch failed');
+        showNotice(`Model switch error: ${e.message}`, 'err');
+      }
+    }
+
+    function setFile(file) {
+      if (!file) return;
+      selectedFile = file;
+      const mb = (file.size / (1024 * 1024)).toFixed(2);
+      $('fileMeta').textContent = `${file.name} (${mb} MB · ${file.type || 'audio'})`;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      objectUrl = URL.createObjectURL(file);
+      const audio = $('audioPlayer');
+      audio.src = objectUrl;
+      audio.style.display = 'block';
+    }
+
+    function fmtTime(sec) {
+      const n = Math.max(0, Number(sec) || 0);
+      return n.toFixed(2) + 's';
+    }
+
+    function fmtSrtTime(sec) {
+      const msTotal = Math.round(Math.max(0, Number(sec) || 0) * 1000);
+      const hh = String(Math.floor(msTotal / 3600000)).padStart(2, '0');
+      const mm = String(Math.floor((msTotal % 3600000) / 60000)).padStart(2, '0');
+      const ss = String(Math.floor((msTotal % 60000) / 1000)).padStart(2, '0');
+      const ms = String(msTotal % 1000).padStart(3, '0');
+      return `${hh}:${mm}:${ss},${ms}`;
+    }
+
+    function fmtTtmlTime(sec) {
+      const msTotal = Math.round(Math.max(0, Number(sec) || 0) * 1000);
+      const hh = String(Math.floor(msTotal / 3600000)).padStart(2, '0');
+      const mm = String(Math.floor((msTotal % 3600000) / 60000)).padStart(2, '0');
+      const ss = String(Math.floor((msTotal % 60000) / 1000)).padStart(2, '0');
+      const ms = String(msTotal % 1000).padStart(3, '0');
+      return `${hh}:${mm}:${ss}.${ms}`;
+    }
+
+    function xmlEsc(s) {
+      return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function groupWordsToLines(words, maxWords = 8, maxGap = 1.0) {
+      const lines = [];
+      let cur = [];
+      for (const w of words) {
+        if (cur.length && (cur.length >= maxWords || (w.start - cur[cur.length - 1].end) > maxGap)) {
+          lines.push(cur);
+          cur = [];
+        }
+        cur.push(w);
+      }
+      if (cur.length) lines.push(cur);
+      return lines;
+    }
+
+    function buildSrt(result) {
+      if (result.srt) return result.srt;
+      const words = result.words || [];
+      if (!words.length) {
+        return `1\n00:00:00,000 --> 00:00:05,000\n${result.text || ''}\n`;
+      }
+      const lines = groupWordsForLrc(result);
+      return lines.map((grp, i) => {
+        const start = fmtSrtTime(grp[0].start);
+        const end = fmtSrtTime(grp[grp.length - 1].end);
+        const txt = grp.map(w => w.word).join(' ');
+        return `${i + 1}\n${start} --> ${end}\n${txt}\n`;
+      }).join('\n');
+    }
+
+    function buildTtml(result) {
+      if (result.ttml) return result.ttml;
+      const words = result.words || [];
+      const lang = result.language || 'en';
+      const lines = words.length ? groupWordsForLrc(result) : [];
+      const body = lines.length
+        ? lines.map((grp, idx) => {
+            const b = fmtTtmlTime(grp[0].start);
+            const e = fmtTtmlTime(grp[grp.length - 1].end);
+            const spans = grp.map(w => `<span begin="${fmtTtmlTime(w.start)}" end="${fmtTtmlTime(w.end)}">${xmlEsc(w.word)}</span>`).join(' ');
+            return `      <p xml:id="p${idx + 1}" begin="${b}" end="${e}">${spans}</p>`;
+          }).join('\n')
+        : `      <p xml:id="p1" begin="00:00:00.000" end="00:00:05.000">${xmlEsc(result.text || '')}</p>`;
+      return `<?xml version="1.0" encoding="UTF-8"?>\n<tt xmlns="http://www.w3.org/ns/ttml" xml:lang="${xmlEsc(lang)}">\n  <body>\n    <div>\n${body}\n    </div>\n  </body>\n</tt>\n`;
+    }
+
+    function renderWordChips() {
+      const wrap = $('wordsWrap');
+      wrap.innerHTML = '';
+      wbwChips = [];
+      wbwActiveIdx = -1;
+      if (!currentWords.length) {
+        $('wordsSection').style.display = 'none';
+        $('lineStats').textContent = '';
+        $('lineHint').textContent = '';
+        return;
+      }
+      const gapSec = Math.max(0.1, parseFloat($('lrcGapSec').value) || 0.85);
+      const sectionGap = Math.max(gapSec * 3, 2.5);
+      const lines = groupWordsForLrc(lastResult);
+      let idx = 0;
+      let prevEnd = null;
+      lines.forEach((grp, li) => {
+        const first = grp[0];
+        if (li > 0 && prevEnd !== null && (Number(first.start) || 0) - prevEnd >= sectionGap) {
+          const gap = document.createElement('div');
+          gap.className = 'section-gap';
+          wrap.appendChild(gap);
+        }
+        const lineEl = document.createElement('div');
+        lineEl.className = 'word-line';
+        const lts = document.createElement('span');
+        lts.className = 'line-ts';
+        lts.textContent = fmtLrcTs(first.start);
+        lts.title = `Jump to ${fmtLrcTs(first.start)}`;
+        lts.onclick = () => {
+          const audio = $('audioPlayer');
+          audio.currentTime = Math.max(0, Number(first.start) || 0);
+          audio.play().catch(() => {});
+        };
+        lineEl.appendChild(lts);
+        grp.forEach((w) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'word-chip';
+          const myIdx = idx;
+          btn.dataset.idx = idx;
+          btn.innerHTML = `<span>${xmlEsc(w.word ?? w.text ?? '')}</span><span class="ts">${fmtTime(w.start)}–${fmtTime(w.end)}</span>`;
+          btn.onclick = () => {
+            const audio = $('audioPlayer');
+            if ($('wbwLoopWord').checked) wbwLoopIdx = myIdx;
+            audio.currentTime = Math.max(0, Number(w.start) || 0);
+            audio.play().catch(() => {});
+          };
+          lineEl.appendChild(btn);
+          wbwChips.push(btn);
+          idx++;
+        });
+        wrap.appendChild(lineEl);
+        prevEnd = Number(grp[grp.length - 1].end) || Number(grp[grp.length - 1].start) || 0;
+      });
+      $('wordsSection').style.display = 'block';
+      $('lineStats').textContent = `${currentWords.length} words · ${lines.length} lines`;
+      const hints = [];
+      const has = (re) => currentWords.some(w => re.test(String(w.word ?? w.text ?? '').trim()));
+      if ($('brkDot').checked && !has(DOT_RE)) hints.push('no . ! ? in this result');
+      if ($('brkComma').checked && !has(COMMA_RE)) hints.push('no , ; : in this result');
+      $('lineHint').textContent = hints.length ? `(${hints.join(', ')}; turn on Punctuation and re-run)` : '';
+    }
+
+    function applyLineSettings() {
+      $('lrcGapVal').textContent = `${(parseFloat($('lrcGapSec').value) || 0.85).toFixed(2)}s`;
+      $('wordsWrap').classList.toggle('hide-ts', !$('showWordTs').checked);
+      $('wordsWrap').classList.toggle('show-line-ts', $('showLineTs').checked);
+      try {
+        localStorage.setItem(LINE_KEY, JSON.stringify({
+          gap: $('lrcGapSec').value,
+          maxw: $('lrcMaxWords').value,
+          dot: $('brkDot').checked,
+          comma: $('brkComma').checked,
+          wts: $('showWordTs').checked,
+          lts: $('showLineTs').checked,
+        }));
+      } catch (_) {}
+      if (lastResult && currentWords.length) {
+        renderWordChips();
+        const p = $('audioPlayer');
+        highlightWbw(findWbwIndex(p ? p.currentTime : 0));
+      }
+      if (lastResult && $('lrcPreview').style.display !== 'none') $('lrcPreview').textContent = buildLrc(lastResult);
+    }
+
+    function updateAlStats() {
+      const v = $('alText').value;
+      const lines = v.split(/\r?\n/).filter(l => l.trim()).length;
+      const words = v.trim() ? v.trim().split(/\s+/).length : 0;
+      $('alStats').textContent = `${lines} ${lines === 1 ? 'line' : 'lines'} · ${words} ${words === 1 ? 'word' : 'words'}`;
+    }
+
+    function renderResult(data, rawText) {
+      if (typeof data === 'string') {
+        lastResult = { text: data, words: [] };
+        $('transcriptOut').textContent = data;
+        $('rawJson').textContent = rawText || data;
+      } else {
+        const words = data.words || (data.segments ? data.segments.flatMap(s => s.words || []) : []);
+        lastResult = { ...data, words };
+        $('transcriptOut').textContent = data.text || (typeof data.raw === 'string' ? data.raw : '(empty transcript)');
+        $('rawJson').textContent = JSON.stringify(data, null, 2);
+      }
+
+      currentWords = lastResult.words || [];
+      renderWordChips();
+
+      $('rawJsonWrap').style.display = 'block';
+      ['dlTxtBtn', 'dlJsonBtn', 'dlSrtBtn', 'dlLrcBtn', 'dlTtmlBtn', 'copyJsonBtn'].forEach(id => $(id).disabled = false);
+      updateWbwDiagnostics(lastResult);
+    }
+
+    async function runTranscribe() {
+      if (!selectedFile) {
+        showNotice('Select an audio file first.', 'warn');
+        return;
+      }
+      const base = getBasePath();
+      const endpoint = $('trEndpoint').value;
+      const fd = new FormData();
+      fd.append('file', selectedFile);
+      fd.append('model', $('trModel').value);
+      fd.append('language', $('trLang').value);
+      fd.append('transcript_mode', $('trMode').value);
+      fd.append('timestamp_resolution', $('trRes').value);
+      fd.append('punctuation', $('trPunct').checked ? 'true' : 'false');
+      fd.append('word_timestamps', $('trWordTs').checked ? 'true' : 'false');
+      fd.append('chunk_duration_sec', $('trChunk').value);
+      fd.append('max_new_tokens', $('trMaxTokens').value);
+      fd.append('num_beams', $('trBeams').value);
+      fd.append('temperature', $('trTemp').value);
+      fd.append('repetition_penalty', $('trRepPen').value);
+
+      if (endpoint === '/v2/audio/transcriptions') {
+        fd.append('response_format', $('trFormat').value);
+        if ($('trWordTs').checked) {
+          fd.append('timestamp_granularities[]', 'word');
+        }
+      }
+
+      $('runTranscribeBtn').disabled = true;
+      $('trTiming').textContent = 'Processing...';
+      const t0 = performance.now();
+      try {
+        const r = await fetch(`${base}${endpoint}`, {
+          method: 'POST',
+          headers: buildHeaders(),
+          body: fd,
+        });
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+        const text = await r.text();
+        if (!r.ok) {
+          $('trTiming').textContent = `Error (${r.status})`;
+          showNotice(`Transcription failed (HTTP ${r.status}): ${text.slice(0, 400)}`, 'err');
+          return;
+        }
+        const ct = r.headers.get('content-type') || '';
+        if (ct.includes('application/json')) {
+          renderResult(JSON.parse(text), text);
+        } else {
+          const fmt = endpoint === '/v2/audio/transcriptions' ? $('trFormat').value : 'text';
+          if (fmt === 'srt') renderResult({ text, srt: text, words: [] }, text);
+          else if (fmt === 'ttml') renderResult({ text, ttml: text, words: [] }, text);
+          else renderResult(text, text);
+        }
+        $('trTiming').textContent = `Done in ${elapsed}s`;
+        showNotice(`Request succeeded via ${endpoint} in ${elapsed}s.`, 'ok');
+      } catch (e) {
+        $('trTiming').textContent = 'Failed';
+        showNotice(`Request error: ${e.message}`, 'err');
+      } finally {
+        $('runTranscribeBtn').disabled = false;
+      }
+    }
+
+    async function runAlign() {
+      if (!selectedFile) {
+        showNotice('Select an audio file first.', 'warn');
+        return;
+      }
+      const transcript = $('alText').value.trim();
+      if (!transcript) {
+        showNotice('Paste a reference transcript to align.', 'warn');
+        return;
+      }
+      const base = getBasePath();
+      const fd = new FormData();
+      fd.append('file', selectedFile);
+      fd.append('transcript', transcript);
+      fd.append('model', $('alModel').value);
+      fd.append('language', $('alLang').value);
+      fd.append('resolution', $('alRes').value);
+
+      $('runAlignBtn').disabled = true;
+      $('alTiming').textContent = 'Aligning...';
+      const t0 = performance.now();
+      try {
+        const r = await fetch(`${base}/align`, {
+          method: 'POST',
+          headers: buildHeaders(),
+          body: fd,
+        });
+        const elapsed = ((performance.now() - t0) / 1000).toFixed(2);
+        const text = await r.text();
+        if (!r.ok) {
+          $('alTiming').textContent = `Error (${r.status})`;
+          showNotice(`Alignment failed (HTTP ${r.status}): ${text.slice(0, 400)}`, 'err');
+          return;
+        }
+        renderResult(JSON.parse(text), text);
+        $('alTiming').textContent = `Aligned in ${elapsed}s`;
+        showNotice(`Alignment finished in ${elapsed}s.`, 'ok');
+      } catch (e) {
+        $('alTiming').textContent = 'Failed';
+        showNotice(`Alignment error: ${e.message}`, 'err');
+      } finally {
+        $('runAlignBtn').disabled = false;
+      }
+    }
+
+    function downloadFile(content, filename, mime) {
+      const blob = new Blob([content], { type: mime });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }
+
+    function updateCurl() {
+      const mode = $('connMode').value;
+      const base = mode === 'proxy' ? `${location.origin}/api` : ($('apiUrl').value.trim().replace(/\/+$/, '') || 'https://YOUR-TUNNEL.trycloudflare.com');
+      const key = mode === 'direct' && $('apiKey').value.trim() ? ` \\\n  -H "X-API-Key: ${$('apiKey').value.trim()}"` : '';
+      const ep = $('trEndpoint').value;
+      const snippet = [
+        `# Health check`,
+        `curl -i "${base}/health"${key.replace(/^\s*\\\n\s*/, ' ')}`,
+        ``,
+        `# Transcribe`,
+        `curl -X POST "${base}${ep}"${key} \\`,
+        `  -F "file=@sample.wav" \\`,
+        `  -F "model=${$('trModel').value}" \\`,
+        `  -F "language=${$('trLang').value}" \\`,
+        `  -F "transcript_mode=${$('trMode').value}" \\`,
+        `  -F "word_timestamps=${$('trWordTs').checked}" \\`,
+        `  -F "timestamp_resolution=${$('trRes').value}"` + (ep === '/v2/audio/transcriptions' ? ` \\\n  -F "response_format=${$('trFormat').value}"` : ''),
+      ].join('\n');
+      $('curlPreview').textContent = snippet;
+    }
+
+    // Wire events
+    $('connMode').addEventListener('change', syncModeUI);
+    $('apiUrl').addEventListener('input', updateCurl);
+    $('apiKey').addEventListener('input', updateCurl);
+    ['trEndpoint', 'trModel', 'trLang', 'trMode', 'trRes', 'trFormat', 'trWordTs'].forEach(id => {
+      $(id).addEventListener('change', updateCurl);
+    });
+
+    $('applyTargetBtn').addEventListener('click', applyProxyTarget);
+    $('healthBtn').addEventListener('click', checkHealth);
+    $('switchNanoBtn').addEventListener('click', () => switchModel('nano'));
+    $('switch2bBtn').addEventListener('click', () => switchModel('2b'));
+    $('runTranscribeBtn').addEventListener('click', runTranscribe);
+    $('runAlignBtn').addEventListener('click', runAlign);
+
+    $('copyCurlBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText($('curlPreview').textContent);
+      showNotice('Copied cURL snippet.', 'ok');
+    });
+    $('copyJsonBtn').addEventListener('click', () => {
+      navigator.clipboard.writeText($('rawJson').textContent);
+      showNotice('Copied JSON result.', 'ok');
+    });
+    $('dlTxtBtn').addEventListener('click', () => lastResult && downloadFile(lastResult.text || '', 'transcript.txt', 'text/plain;charset=utf-8'));
+    $('dlJsonBtn').addEventListener('click', () => lastResult && downloadFile(JSON.stringify(lastResult, null, 2), 'transcript.json', 'application/json'));
+    $('dlSrtBtn').addEventListener('click', () => lastResult && downloadFile(buildSrt(lastResult), 'transcript.srt', 'application/x-subrip'));
+    $('dlLrcBtn').addEventListener('click', () => lastResult && downloadFile(buildLrc(lastResult), 'transcript.lrc', 'text/plain;charset=utf-8'));
+    $('dlTtmlBtn').addEventListener('click', () => lastResult && downloadFile(buildTtml(lastResult), 'transcript.ttml', 'application/ttml+xml'));
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        $('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const dz = $('dropzone');
+    dz.addEventListener('click', () => $('audioFile').click());
+    $('audioFile').addEventListener('change', (e) => setFile(e.target.files[0]));
+    dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('dragover'); });
+    dz.addEventListener('dragleave', () => dz.classList.remove('dragover'));
+    dz.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dz.classList.remove('dragover');
+      if (e.dataTransfer.files.length) setFile(e.dataTransfer.files[0]);
+    });
+
+
+    // --- Word-by-Word Playback & LRC Export (v10) ---
+    let wbwActiveIdx = -1;
+    let wbwLoopIdx = -1;
+    let wbwRafId = 0;
+
+    function fmtLrcTs(sec) {
+      const totalCs = Math.round(Math.max(0, Number(sec) || 0) * 100);
+      const mm = Math.floor(totalCs / 6000);
+      const ss = Math.floor((totalCs % 6000) / 100);
+      const cs = totalCs % 100;
+      return `${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+    }
+
+    function groupWordsForLrc(res) {
+      const wList = Array.isArray(res?.words) ? res.words : [];
+      if (!wList.length) return [];
+      const maxWords = Math.max(1, parseInt($('lrcMaxWords').value, 10) || 8);
+      const gapSec = Math.max(0.1, parseFloat($('lrcGapSec').value) || 0.85);
+      const rawText = String(res?.text || '');
+      if (res?.mode === 'align' && rawText.includes('\n')) {
+        const targetLines = rawText.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        const grouped = [];
+        let idx = 0;
+        for (const ln of targetLines) {
+          if (idx >= wList.length) break;
+          const count = ln.split(/\s+/).filter(Boolean).length;
+          grouped.push(wList.slice(idx, idx + count));
+          idx += count;
+        }
+        if (idx < wList.length) {
+          if (grouped.length) grouped[grouped.length - 1].push(...wList.slice(idx));
+          else grouped.push(wList.slice(idx));
+        }
+        return grouped.filter(g => g.length);
+      }
+      const blocks = [];
+      let cur = [];
+      for (const w of wList) {
+        if (cur.length) {
+          const prev = cur[cur.length - 1];
+          const gap = (Number(w.start) || 0) - (Number(prev.end) || Number(prev.start) || 0);
+          const prevTxt = String(prev.word || '').trim();
+          const punct = ($('brkDot').checked && DOT_RE.test(prevTxt)) || ($('brkComma').checked && COMMA_RE.test(prevTxt));
+          if (cur.length >= maxWords || gap > gapSec || punct) {
+            blocks.push(cur);
+            cur = [];
+          }
+        }
+        cur.push(w);
+      }
+      if (cur.length) blocks.push(cur);
+      return blocks;
+    }
+
+    function buildLrc(res) {
+      if (!res) return '';
+      const baseName = String(res.filename || 'transcript').replace(/\.[^.]+$/, '');
+      const enhanced = $('lrcVariant').value === 'enhanced';
+      const header = [`[ti:${baseName}]`, `[la:${res.language || 'auto'}]`, `[by:Cohere Transcribe 2 Colab v10]`, ''];
+      const blocks = groupWordsForLrc(res);
+      if (!blocks.length) {
+        const lines = String(res.text || '').split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+        return [...header, ...(lines.length ? lines.map(l => `[00:00.00] ${l}`) : ['[00:00.00] '])].join('\n') + '\n';
+      }
+      const body = blocks.map(grp => {
+        const lineStart = fmtLrcTs(grp[0].start);
+        return enhanced
+          ? `[${lineStart}] ` + grp.map(w => `<${fmtLrcTs(w.start)}>${w.word}`).join(' ')
+          : `[${lineStart}] ` + grp.map(w => w.word).join(' ');
+      });
+      return [...header, ...body].join('\n') + '\n';
+    }
+
+    // Latest word whose start <= t (small tolerance: currentTime can read back slightly early after a seek)
+    function lastStartedWbw(t) {
+      let found = -1;
+      let best = -Infinity;
+      for (let i = 0; i < currentWords.length; i++) {
+        const st = Number(currentWords[i].start) || 0;
+        if (st <= t + 0.02 && st >= best) { found = i; best = st; }
+      }
+      return found;
+    }
+
+    // The "current" word at time t: latest started word, held briefly after it ends
+    function findWbwIndex(t) {
+      const last = lastStartedWbw(t);
+      if (last < 0) return -1;
+      const st = Number(currentWords[last].start) || 0;
+      const en = Math.max(st, Number(currentWords[last].end) || st);
+      return t <= en + 0.25 ? last : -1;
+    }
+
+    function renderWbwTime() {
+      const p = $('audioPlayer');
+      const cur = p ? p.currentTime : 0;
+      const dur = p && Number.isFinite(p.duration) ? p.duration : (Number(lastResult?.duration) || 0);
+      $('wbwTime').textContent = `${fmtLrcTs(cur)} / ${fmtLrcTs(dur)}`;
+    }
+
+    function highlightWbw(idx) {
+      const chips = wbwChips;
+      if (idx === wbwActiveIdx) return;
+      if (wbwActiveIdx >= 0 && chips[wbwActiveIdx]) chips[wbwActiveIdx].classList.remove('current');
+      wbwActiveIdx = idx;
+      for (let i = 0; i < chips.length; i++) {
+        chips[i].classList.toggle('past', idx >= 0 && i < idx);
+      }
+      if (idx >= 0 && currentWords[idx] && chips[idx]) {
+        const w = currentWords[idx];
+        chips[idx].classList.add('current');
+        $('wbwNowWord').textContent = `${w.word} (${fmtLrcTs(w.start)} → ${fmtLrcTs(w.end)})`;
+        if ($('wbwAutoScroll').checked) {
+          chips[idx].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        }
+      } else {
+        $('wbwNowWord').textContent = '—';
+      }
+    }
+
+    function wbwTick() {
+      const p = $('audioPlayer');
+      if (!p) return;
+      renderWbwTime();
+      if ($('wbwLoopWord').checked && wbwLoopIdx >= 0 && currentWords[wbwLoopIdx]) {
+        const w = currentWords[wbwLoopIdx];
+        const st = Number(w.start) || 0;
+        const en = Math.max(st + 0.08, Number(w.end) || st);
+        highlightWbw(wbwLoopIdx);
+        if (!p.paused && p.currentTime >= en) p.currentTime = st;
+      } else {
+        highlightWbw(findWbwIndex(p.currentTime));
+      }
+      if (!p.paused && !p.ended) wbwRafId = requestAnimationFrame(wbwTick);
+    }
+
+    function jumpToWbw(idx, autoPlay = true) {
+      const p = $('audioPlayer');
+      if (!p || idx < 0 || idx >= currentWords.length) return;
+      p.currentTime = Math.max(0, Number(currentWords[idx].start) || 0);
+      if ($('wbwLoopWord').checked) wbwLoopIdx = idx;
+      highlightWbw(idx);
+      renderWbwTime();
+      if (autoPlay && p.src) {
+        p.playbackRate = parseFloat($('wbwSpeed').value) || 1;
+        p.play().catch(() => {});
+      }
+    }
+
+    function updateWbwDiagnostics(data) {
+      wbwActiveIdx = -1;
+      $('wbwNowWord').textContent = '—';
+      const unaligned = Array.isArray(data?.unaligned_words) ? data.unaligned_words : [];
+      const alignErr = data?.alignment_error;
+      if (!currentWords.length) {
+        $('wbwMeta').textContent = '0 word timestamps returned';
+        const msgs = [];
+        if (alignErr) msgs.push(`alignment_error: ${alignErr}`);
+        if (data?.alignment_source === 'failed') msgs.push('Alignment head failed — check Colab cell output.');
+        $('wbwDiag').textContent = msgs.join('\n');
+        $('wbwDiag').style.display = msgs.length ? 'block' : 'none';
+      } else {
+        const srcTag = data?.alignment_source ? ` · ${data.alignment_source}` : '';
+        const resTag = (data?.timestamp_resolution || data?.resolution) ? ` · ${data.timestamp_resolution || data.resolution}` : '';
+        $('wbwMeta').textContent = `${currentWords.length} words${resTag}${srcTag}`;
+        const msgs = [
+          alignErr ? `alignment_error: ${alignErr}` : '',
+          unaligned.length ? `unaligned_words (${unaligned.length}): ${unaligned.slice(0, 12).join(', ')}` : '',
+        ].filter(Boolean);
+        $('wbwDiag').textContent = msgs.join('\n');
+        $('wbwDiag').style.display = msgs.length ? 'block' : 'none';
+      }
+      renderWbwTime();
+      if ($('lrcPreview').style.display !== 'none') $('lrcPreview').textContent = buildLrc(lastResult);
+    }
+
+    $('wbwPlayBtn').addEventListener('click', () => {
+      const p = $('audioPlayer');
+      if (!p || !p.src) return;
+      if (p.paused) {
+        p.playbackRate = parseFloat($('wbwSpeed').value) || 1;
+        if (currentWords.length && p.currentTime === 0 && wbwActiveIdx === -1) jumpToWbw(0, true);
+        else p.play().catch(() => {});
+      } else {
+        p.pause();
+      }
+    });
+    function stepWbw(dir) {
+      if (!currentWords.length) return;
+      const p = $('audioPlayer');
+      const t = p.currentTime || 0;
+      const act = findWbwIndex(t);
+      const last = lastStartedWbw(t);
+      let target;
+      if (dir > 0) {
+        target = (act >= 0 ? act : last) + 1;
+      } else if (act >= 0) {
+        const st = Number(currentWords[act].start) || 0;
+        target = (t - st > 0.35) ? act : act - 1; // replay the current word first, then step back
+      } else {
+        target = last; // in a gap: back to the word that just played
+      }
+      target = Math.min(currentWords.length - 1, Math.max(0, target));
+      jumpToWbw(target, !p.paused);
+    }
+    $('wbwPrevBtn').addEventListener('click', () => stepWbw(-1));
+    $('wbwNextBtn').addEventListener('click', () => stepWbw(1));
+    $('wbwLoopWord').addEventListener('change', () => {
+      if (!$('wbwLoopWord').checked) { wbwLoopIdx = -1; return; }
+      const t = $('audioPlayer').currentTime || 0;
+      let idx = findWbwIndex(t);
+      if (idx < 0) idx = lastStartedWbw(t);
+      if (idx < 0 && currentWords.length) idx = 0;
+      wbwLoopIdx = idx;
+      if (idx >= 0) highlightWbw(idx);
+    });
+    $('wbwStopBtn').addEventListener('click', () => {
+      const p = $('audioPlayer');
+      p.pause(); p.currentTime = 0; highlightWbw(-1); renderWbwTime();
+    });
+    $('wbwSpeed').addEventListener('change', () => { $('audioPlayer').playbackRate = parseFloat($('wbwSpeed').value) || 1; });
+    $('audioPlayer').addEventListener('play', () => { $('wbwPlayBtn').textContent = 'Pause'; cancelAnimationFrame(wbwRafId); wbwRafId = requestAnimationFrame(wbwTick); });
+    $('audioPlayer').addEventListener('pause', () => { $('wbwPlayBtn').textContent = 'Play Words'; cancelAnimationFrame(wbwRafId); renderWbwTime(); });
+    $('audioPlayer').addEventListener('ended', () => { $('wbwPlayBtn').textContent = 'Play Words'; cancelAnimationFrame(wbwRafId); highlightWbw(-1); renderWbwTime(); });
+    $('audioPlayer').addEventListener('seeked', () => {
+      const idx = findWbwIndex($('audioPlayer').currentTime);
+      if ($('wbwLoopWord').checked && idx >= 0) wbwLoopIdx = idx;
+      highlightWbw(idx);
+      renderWbwTime();
+    });
+    $('audioPlayer').addEventListener('loadedmetadata', renderWbwTime);
+
+    ['lrcGapSec', 'lrcMaxWords'].forEach(id => $(id).addEventListener('input', applyLineSettings));
+    ['brkDot', 'brkComma', 'showWordTs', 'showLineTs'].forEach(id => $(id).addEventListener('change', applyLineSettings));
+    $('alText').addEventListener('input', updateAlStats);
+    try {
+      const lo = JSON.parse(localStorage.getItem(LINE_KEY) || '{}');
+      if (lo.gap) $('lrcGapSec').value = lo.gap;
+      if (lo.maxw) $('lrcMaxWords').value = lo.maxw;
+      if (lo.dot !== undefined) $('brkDot').checked = lo.dot;
+      if (lo.comma !== undefined) $('brkComma').checked = lo.comma;
+      if (lo.wts !== undefined) $('showWordTs').checked = lo.wts;
+      if (lo.lts !== undefined) $('showLineTs').checked = lo.lts;
+    } catch (_) {}
+    $('lrcGapVal').textContent = `${(parseFloat($('lrcGapSec').value) || 0.85).toFixed(2)}s`;
+    $('wordsWrap').classList.toggle('hide-ts', !$('showWordTs').checked);
+    $('wordsWrap').classList.toggle('show-line-ts', $('showLineTs').checked);
+    updateAlStats();
+
+    ['lrcVariant'].forEach(id => $(id).addEventListener('change', () => {
+      if (lastResult && $('lrcPreview').style.display !== 'none') $('lrcPreview').textContent = buildLrc(lastResult);
+    }));
+    $('btnPreviewLrc').addEventListener('click', () => {
+      if (!lastResult) return;
+      const show = $('lrcPreview').style.display === 'none';
+      $('lrcPreview').style.display = show ? 'block' : 'none';
+      $('btnPreviewLrc').textContent = show ? 'Hide LRC' : 'Preview LRC';
+      if (show) $('lrcPreview').textContent = buildLrc(lastResult);
+    });
+    $('btnCopyLrc').addEventListener('click', async () => {
+      if (!lastResult) return;
+      await navigator.clipboard.writeText(buildLrc(lastResult));
+      showNotice('Copied LRC to clipboard.', 'ok');
+    });
+    $('btnDownloadLrc').addEventListener('click', () => {
+      if (!lastResult) return;
+      const stem = String(lastResult.filename || 'transcript').replace(/\.[^.]+$/, '');
+      const suffix = $('lrcVariant').value === 'enhanced' ? '.enhanced.lrc' : '.lrc';
+      downloadFile(buildLrc(lastResult), stem + suffix, 'text/plain;charset=utf-8');
+    });
+
+    initOriginInfo();
+  </script>
+</body>
+</html>

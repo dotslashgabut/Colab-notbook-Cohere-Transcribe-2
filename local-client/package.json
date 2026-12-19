@@ -1,0 +1,21 @@
+{
+  "name": "cohere-transcribe-2-local-client",
+  "version": "9.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local Node proxy (ports 3000-3XXX) and sample HTML client for Cohere Transcribe 2 Colab v9 API",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "vite": "vite"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}
