@@ -47,17 +47,28 @@ function normalizeUrl(raw) {
 
 const app = express();
 
-// CORS: allow pages served from other local ports (e.g. http://127.0.0.1:8000) or file:// to call this proxy
+// CORS: allow localhost, file://, and optional origins listed in EXTRA_ALLOWED_ORIGINS (.env)
 const LOCAL_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
+const EXTRA_ALLOWED_ORIGINS = new Set(
+  String(process.env.EXTRA_ALLOWED_ORIGINS || '')
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean)
+);
 app.use((req, res, next) => {
   const origin = req.headers.origin;
-  if (origin && (origin === 'null' || LOCAL_ORIGIN_RE.test(origin))) {
+  if (origin && (origin === 'null' || LOCAL_ORIGIN_RE.test(origin) || EXTRA_ALLOWED_ORIGINS.has(origin))) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');
     res.setHeader('Access-Control-Expose-Headers', '*');
     res.setHeader('Access-Control-Max-Age', '86400');
+    // Required by Chrome/Edge when a public HTTPS page calls http://127.0.0.1
+    if (req.headers['access-control-request-private-network'] === 'true') {
+      res.setHeader('Access-Control-Allow-Private-Network', 'true');
+      res.setHeader('Vary', 'Origin, Access-Control-Request-Private-Network');
+    }
   }
   if (req.method === 'OPTIONS') return res.status(204).end();
   next();
